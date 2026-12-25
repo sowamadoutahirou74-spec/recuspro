@@ -2663,8 +2663,8 @@ function updateSidebarUser() {
   }
   // Show admin nav item if admin
   var navAdmin = document.getElementById('navAdmin');
-  if (navAdmin && (currentUser.email||'').toLowerCase() === 'alhassanoulalbasri@gmail.com') {
-    navAdmin.style.display = 'flex';
+  if (navAdmin) {
+    navAdmin.style.display = ((currentUser.email||'').toLowerCase() === 'alhassanoulalbasri@gmail.com') ? 'flex' : 'none';
   }
 }
 
@@ -2877,7 +2877,12 @@ function migrateOldBusinessSystem() {
 // ----- UI : Sélecteur sidebar -----
 function updateBizUI() {
   var biz = getActiveBusiness();
-  if (!biz) return;
+  if (!biz) {
+    var n0 = document.getElementById('sidebarBizName'), s0 = document.getElementById('sidebarBizStatus');
+    if (n0) n0.textContent = 'Mon Commerce';
+    if (s0) { s0.textContent = '🆓 Gratuit'; s0.style.color = '#94a3b8'; }
+    return;
+  }
 
   // Sidebar commerce info
   var bizNameEl = document.getElementById('sidebarBizName');
@@ -9504,10 +9509,14 @@ function mirrorSubToBiz() {
   if (sub && sub.active && b && !getBizSubscription(b.id)) storeBizSubscription(b.id, sub);
 }
 var _enterAppBeforeSb = enterApp;
-enterApp = function(u) { _enterAppBeforeSb(u); try { mirrorSubToBiz(); } catch (e) {} };
+enterApp = function(u) {
+  _enterAppBeforeSb(u); try { mirrorSubToBiz(); } catch (e) {}
+  try { if (u && String(u.email || '').toLowerCase() === ADMIN_EMAIL && !window._adminAutoOpened) { window._adminAutoOpened = true; setTimeout(function() { showAdmin(); }, 400); } } catch (e) {}
+};
 var _logoutBeforeSb = (typeof logoutUser === 'function') ? logoutUser : null;
 logoutUser = function() {
-  try { if (sb) sb.auth.signOut({ scope: 'local' }); } catch (e) {}
+  var done = function() { setTimeout(function() { try { location.reload(); } catch (e) {} }, 100); };
+  try { if (sb) { sb.auth.signOut({ scope: 'local' }).then(done, done); } else done(); } catch (e) { done(); }
   if (_logoutBeforeSb) _logoutBeforeSb();
 };
 
